@@ -11,6 +11,9 @@ namespace BlazorFeatures.Base
             FeatureCallerContextBuilder context,
             CancellationToken cancellationToken = default)
         {
+            if (context.User.Identity?.IsAuthenticated == true)
+                return;
+
             var authenticationStateProvider =
                 serviceProvider.GetService<AuthenticationStateProvider>();
             if (authenticationStateProvider == null)

@@ -5,6 +5,6 @@ namespace BlazorFeatures.Base.Options
 {
     public interface IFeatureOptions<T> : IFeatureOptions where T : class, IBaseFeature
     {
-        Type IFeatureOptions.FeatureType => typeof(T);
+        public Type FeatureType => typeof(T);
     }
 }

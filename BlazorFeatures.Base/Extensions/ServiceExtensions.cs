@@ -14,10 +14,27 @@ namespace BlazorFeatures.Base.Extensions
 {
     public static class ServiceExtensions
     {
+        private class TypesWithHandler : List<Type> { }
+
+        private record ApplicationRenderTypeContainer(RenderType RenderType);
+
+        public static IServiceCollection AddFeatureCapability<TCapability>(
+            this IServiceCollection services,
+            string providerName,
+            Type? providedBy = null)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+
+            GetOrAddCapabilityRegistry(services)
+                .Provide(typeof(TCapability), providerName, providedBy);
+
+            return services;
+        }
+
         public static IServiceCollection AddFeatures(this IServiceCollection services, Action<FeatureConfigBuilder>? configure = null)
         {
             var baseFeatureType = typeof(IBaseFeature<,>);
-            var featureOptionType = typeof(IFeatureOptions<>);
+            var featureOptionType = typeof(IFeatureOptions);
             var currentRenderType = Constants.IsClientEnvironment
                 ? RenderType.Client
                 : RenderType.Server;
@@ -25,13 +42,14 @@ namespace BlazorFeatures.Base.Extensions
                 ? FeatureSystemHandlerConstants.Client
                 : FeatureSystemHandlerConstants.Server;
 
-            var typesWithHandler = new List<Type>();
+            var typesWithHandler = new TypesWithHandler();
             var featureRootComponents = new List<Type>();
-            var featureOptions = new List<IFeatureOptions>();
+            var featureOptions = new Dictionary<Type, IFeatureOptions>();
             var policies = new List<(string Name, MethodInfo Builder)>();
             var featureRegistrations = new List<(IReadOnlyList<Type> Interfaces, Type Implementation, ServiceLifetime Lifetime)>();
             var featureDescriptors = new List<FeatureDescriptor>();
             var assemblyDescriptors = new List<FeatureAssemblyDescriptor>();
+            var capabilityRegistry = GetOrAddCapabilityRegistry(services);
             Type? featureHandlerType = null;
 
             var builder = new FeatureConfigBuilder
@@ -41,6 +59,8 @@ namespace BlazorFeatures.Base.Extensions
             configure?.Invoke(builder);
 
             var assembliesToScan = builder.Assemblies
+                .Where(assembly => builder.ScanLoadedAssemblies
+                    || builder.ExplicitAssemblies.Contains(assembly))
                 .Distinct()
                 .OrderBy(assembly => assembly.FullName, StringComparer.Ordinal)
                 .ToArray();
@@ -115,7 +135,8 @@ namespace BlazorFeatures.Base.Extensions
                         continue;
 
                     if (interfaces.Contains(typeof(IFeatureRegistrationHandler)))
-                        typesWithHandler.Add(type);
+                        if (!typesWithHandler.Contains(type))
+                            typesWithHandler.Add(type);
 
                     if (interfaces.Contains(typeof(IFeatureRootComponent)))
                         featureRootComponents.Add(type);
@@ -133,21 +154,27 @@ namespace BlazorFeatures.Base.Extensions
                         featureHandlerType = type;
                     }
 
-                    foreach (var featureOption in interfaces.Where(candidate =>
-                        candidate.IsGenericType && candidate.GetGenericTypeDefinition() == featureOptionType))
+                    if (featureOptionType.IsAssignableFrom(type))
                     {
                         try
                         {
-                            featureOptions.Add((IFeatureOptions)Activator.CreateInstance(type)!);
+                            featureOptions.Add(type, (IFeatureOptions)Activator.CreateInstance(type)!);
                         }
                         catch (Exception exception)
                         {
                             throw new InvalidOperationException(
-                                $"Unable to create feature options type {type.FullName} for {featureOption}.",
+                                $"Unable to create feature options type {type.FullName}.",
                                 exception);
                         }
                     }
                 }
+            }
+
+            if (!builder.ScanLoadedAssemblies && featureHandlerType == null)
+            {
+                throw new InvalidOperationException(
+                    "Explicit-only feature discovery did not find the BlazorFeatures runtime handler. " +
+                    "Add the active BlazorFeatures Base Client or Base Server assembly explicitly.");
             }
 
             ValidatePolicies(policies);
@@ -168,19 +195,30 @@ namespace BlazorFeatures.Base.Extensions
             services.AddScoped<IFeatureService, FeatureService>();
             services.AddOptions<FeatureTelemetryOptions>();
             services.AddSingleton(containerService);
+            services.AddSingleton(typesWithHandler);
+            services.AddSingleton<FeatureStartupState>();
+            services.AddSingleton(new ApplicationRenderTypeContainer(builder.ApplicationRenderType));
             services.AddSingleton<IFeatureRegistry>(containerService);
 
             foreach (var featureOption in featureOptions)
             {
-                builder.OptionsConfigurator?.Invoke(featureOption);
-                services.ConfigureOptionsFromInstance(featureOption);
+                builder.OptionsConfigurator?.Invoke(featureOption.Value);
+                services.ConfigureOptionsFromInstance(featureOption.Value);
             }
 
-            foreach (var type in typesWithHandler.Distinct())
-                FeatureRegistrationHandlerRunner.InvokeBefore(type, services);
+            var featureContainerConfig = new FeatureRegistrationConfig(
+                services,
+                featureOptions,
+                builder.InternalValues,
+                capabilityRegistry,
+                containerService);
 
-            services.AddSingleton(new FeatureRootComponentsManager(featureRootComponents.Distinct().ToList()));
-            services.AddCascadingValue(Constants.ApplicationRenderTypeKey, _ => builder.ApplicationRenderType);
+            foreach (var type in typesWithHandler)
+                FeatureRegistrationHandlerRunner.InvokeBefore(type, featureContainerConfig.ForHandler(type));
+
+            services.AddSingleton(new FeatureRootComponentsManager([.. featureRootComponents.Distinct()]));
+            services.AddCascadingValue(Constants.ApplicationRenderTypeKey, serviceProvider =>
+                serviceProvider.GetRequiredService<ApplicationRenderTypeContainer>().RenderType);
             services.AddCascadingValue(Constants.JsonSerializerOptionsKey, serviceProvider =>
                 serviceProvider.GetService<IOptions<JsonSerializerOptions>>()?.Value);
 
@@ -206,10 +244,56 @@ namespace BlazorFeatures.Base.Extensions
 
             featureHandler?.HandlePolicies(policies);
 
-            foreach (var type in typesWithHandler.Distinct())
+            return services;
+        }
+
+        public static IServiceProvider UseFeatures(this IServiceProvider services)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+
+            services.ValidateFeatureCapabilities();
+
+            var startupState = services.GetRequiredService<FeatureStartupState>();
+            if (!startupState.TryStart())
+            {
+                throw new InvalidOperationException(
+                    "BlazorFeatures startup has already been executed for this service provider. " +
+                    "UseFeatures must be called exactly once.");
+            }
+
+            var typesWithHandler = services.GetRequiredService<TypesWithHandler>();
+
+            foreach (var type in typesWithHandler)
                 FeatureRegistrationHandlerRunner.InvokeAfter(type, services);
 
             return services;
+        }
+
+        public static IServiceProvider ValidateFeatureCapabilities(this IServiceProvider services)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            services.GetRequiredService<IFeatureCapabilityRegistry>().Validate();
+            return services;
+        }
+
+        private static FeatureCapabilityRegistry GetOrAddCapabilityRegistry(IServiceCollection services)
+        {
+            var existingDescriptor = services.LastOrDefault(descriptor =>
+                descriptor.ServiceType == typeof(FeatureCapabilityRegistry));
+
+            if (existingDescriptor?.ImplementationInstance is FeatureCapabilityRegistry existingRegistry)
+                return existingRegistry;
+
+            if (existingDescriptor != null)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(FeatureCapabilityRegistry)} must be registered as an implementation instance.");
+            }
+
+            var registry = new FeatureCapabilityRegistry();
+            services.AddSingleton(registry);
+            services.AddSingleton<IFeatureCapabilityRegistry>(registry);
+            return registry;
         }
 
         private static Type[] GetAssemblyTypes(Assembly assembly)
@@ -253,7 +337,7 @@ namespace BlazorFeatures.Base.Extensions
         private static void RegisterPolicies(
             Type type,
             IEnumerable<Type> interfaces,
-            ICollection<(string Name, MethodInfo Builder)> policies)
+            List<(string Name, MethodInfo Builder)> policies)
         {
             if (!interfaces.Contains(typeof(IFeaturePolicy)))
                 return;

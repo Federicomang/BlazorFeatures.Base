@@ -5,7 +5,9 @@
     <Version>1.5.7</Version>
     <Authors>Federico Mangini</Authors>
     <Description>The base classes, interfaces and logic for the feature system. Import only in the client-side project</Description>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <DotNetPackageVersion>10.0.14</DotNetPackageVersion>
+    <DotNetPackageVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.0</DotNetPackageVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -16,8 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.9" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="$(DotNetPackageVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="$(DotNetPackageVersion)" />
   </ItemGroup>
 
   <ItemGroup>

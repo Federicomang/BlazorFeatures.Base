@@ -13,6 +13,9 @@ namespace BlazorFeatures.Base.Server
             FeatureCallerContextBuilder context,
             CancellationToken cancellationToken = default)
         {
+            if (context.User.Identity?.IsAuthenticated == true)
+                return;
+
             if (httpContextAccessor.HttpContext is { } httpContext)
             {
                 context.User = httpContext.User;

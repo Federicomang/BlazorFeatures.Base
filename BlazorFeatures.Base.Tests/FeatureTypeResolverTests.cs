@@ -1,6 +1,7 @@
 using BlazorFeatures.Abstractions;
 using BlazorFeatures.Abstractions.Enums;
 using BlazorFeatures.Base.Extensions;
+using BlazorFeatures.Base.Server;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BlazorFeatures.Base.Tests;
@@ -101,6 +102,44 @@ public class FeatureTypeResolverTests
 
         Assert.Contains(nameof(BlazorFeatures.Base.Attributes.FeatureAssemblyAttribute), exception.Message);
         Assert.Contains(typeof(FeatureTypeResolverTests).Assembly.GetName().Name!, exception.Message);
+    }
+
+    [Fact]
+    public void Feature_config_scans_loaded_assemblies_by_default()
+    {
+        var config = new FeatureConfigBuilder();
+
+        Assert.True(config.ScanLoadedAssemblies);
+    }
+
+    [Fact]
+    public void AddFeatures_can_scan_only_explicit_assemblies()
+    {
+        var services = new ServiceCollection();
+
+        services.AddFeatures(features =>
+        {
+            features.ScanLoadedAssemblies = false;
+            features.AddAssemblyContaining<ServerFeatureService>();
+        });
+
+        using var provider = services.BuildServiceProvider();
+        var registry = provider.GetRequiredService<IFeatureRegistry>();
+        var assembly = Assert.Single(registry.Assemblies);
+
+        Assert.Equal(typeof(ServerFeatureService).Assembly, assembly.Assembly);
+        Assert.True(assembly.IsExplicitlyRegistered);
+    }
+
+    [Fact]
+    public void Explicit_only_discovery_requires_the_active_runtime_assembly()
+    {
+        var services = new ServiceCollection();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            services.AddFeatures(features => features.ScanLoadedAssemblies = false));
+
+        Assert.Contains("runtime handler", exception.Message);
     }
 
     private static FeatureDescriptor Descriptor(

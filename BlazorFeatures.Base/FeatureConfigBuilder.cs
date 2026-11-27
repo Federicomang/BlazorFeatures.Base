@@ -8,9 +8,13 @@ namespace BlazorFeatures.Base
     {
         internal FeatureConfigBuilder() { }
 
+        internal Dictionary<string, object> InternalValues { get; } = [];
+
         internal List<Assembly> Assemblies { get; set; } = [];
 
         internal HashSet<Assembly> ExplicitAssemblies { get; } = [];
+
+        public bool ScanLoadedAssemblies { get; set; } = true;
 
         public RenderType ApplicationRenderType { get; set; } = RenderType.Both;
 
