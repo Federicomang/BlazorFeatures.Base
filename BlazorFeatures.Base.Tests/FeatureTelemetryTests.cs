@@ -39,8 +39,15 @@ public class FeatureTelemetryTests
     [Fact]
     public async Task Nested_features_emit_parent_and_child_activities()
     {
+        var request = new ParentRequest();
+        var context = new BaseFeatureContext(request);
+        var operationId = context.OperationId.ToString();
         var activities = new ConcurrentBag<Activity>();
-        using var listener = CreateActivityListener(activities.Add);
+        using var listener = CreateActivityListener(activity =>
+        {
+            if (Equals(activity.GetTagItem("blazorfeatures.operation_id"), operationId))
+                activities.Add(activity);
+        });
         using var provider = CreateProvider(services =>
         {
             services.AddScoped<IBaseFeature<ParentRequest, TelemetryResponse>, ParentFeature>();
@@ -49,7 +56,7 @@ public class FeatureTelemetryTests
         using var scope = provider.CreateScope();
 
         var response = await scope.ServiceProvider.GetRequiredService<IFeatureService>()
-            .Run(new ParentRequest());
+            .Run(request, context);
 
         Assert.True(response.Success);
         var parent = Assert.Single(activities, activity => activity.DisplayName == $"Feature {nameof(ParentRequest)}");
