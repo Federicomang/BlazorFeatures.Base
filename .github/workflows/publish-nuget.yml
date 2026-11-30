@@ -1,0 +1,42 @@
+name: Publish NuGet packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release containing the NuGet packages
+        required: true
+        type: string
+
+concurrency:
+  group: nuget-publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Download packages from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" \
+            --pattern 'BlazorFeatures.*.nupkg' --pattern 'BlazorFeatures.*.snupkg' \
+            --dir packages -- "$RELEASE_TAG"
+
+      - name: Sign in to NuGet.org with OIDC
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: Federman10
+
+      - name: Publish packages and symbols
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push 'packages/BlazorFeatures.*.nupkg' \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "$NUGET_API_KEY" --skip-duplicate
