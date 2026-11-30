@@ -10,7 +10,7 @@ namespace BlazorFeatures.Base.Server.Extensions
             {
                 return options.DbContextType;
             }
-            throw new InvalidOperationException($"Default DbContext type is not set");
+            throw new InvalidOperationException("No default DbContext is configured. Use SetDefaultDb<T>() or configure the adapter's DbContext override.");
         }
 
         public static string GetDefaultDbConnectionString(this FeatureRegistrationConfig instance)
@@ -19,7 +19,7 @@ namespace BlazorFeatures.Base.Server.Extensions
             {
                 return options.ConnectionString;
             }
-            throw new InvalidOperationException($"Default DbContext type is not set");
+            throw new InvalidOperationException("No default database connection string is configured. Use SetDefaultDb<T>() or configure the adapter's connection string override.");
         }
     }
 }
