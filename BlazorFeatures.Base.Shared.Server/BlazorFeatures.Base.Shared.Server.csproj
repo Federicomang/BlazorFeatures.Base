@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BlazorFeatures.Base.Server</RootNamespace>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <DotNetPackageVersion>10.0.15</DotNetPackageVersion>
+    <DotNetPackageVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.0</DotNetPackageVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="$(DotNetPackageVersion)" />
+    <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazorFeatures.Base\BlazorFeatures.Base.csproj" />
+  </ItemGroup>
+
+</Project>

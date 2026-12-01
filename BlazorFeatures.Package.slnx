@@ -1,6 +1,12 @@
 <Solution>
-  <Project Path="BlazorFeatures.Base/BlazorFeatures.Base.csproj" />
-  <Project Path="BlazorFeatures.Base.Tests/BlazorFeatures.Base.Tests.csproj" />
   <Project Path="BlazorFeatures.Base.Abstractions/BlazorFeatures.Abstractions.csproj" Id="d467276c-f734-487f-841a-d9b295a1e7a1" />
+  <Project Path="BlazorFeatures.Base.Client.Shared/BlazorFeatures.Base.Shared.Client.csproj" Id="71eadcfc-2914-45a8-9ac6-db06e4f80752" />
+  <Project Path="BlazorFeatures.Base.Client.Web/BlazorFeatures.Base.Client.Web.csproj" Id="473435fd-376a-45bf-9288-39b3dd24d361" />
+  <Project Path="BlazorFeatures.Base.Client/BlazorFeatures.Base.Client.csproj" Id="9f7b48c5-2089-4e92-851d-dda2abb37929" />
+  <Project Path="BlazorFeatures.Base.Server.Web/BlazorFeatures.Base.Server.Web.csproj" Id="d8f97927-75b3-403f-a2d7-47a36d6224db" />
   <Project Path="BlazorFeatures.Base.Server/BlazorFeatures.Base.Server.csproj" Id="0f78c164-0ad7-4498-897b-829ea027cc17" />
+  <Project Path="BlazorFeatures.Base.Shared.Server/BlazorFeatures.Base.Shared.Server.csproj" Id="fefa2421-1ef3-4f82-b65d-fce3d65972f6" />
+  <Project Path="BlazorFeatures.Base.Shared.Web/BlazorFeatures.Base.Shared.Web.csproj" Id="69d62c62-d9da-4cd5-89ce-2a6867fe8dbd" />
+  <Project Path="BlazorFeatures.Base.Tests/BlazorFeatures.Base.Tests.csproj" />
+  <Project Path="BlazorFeatures.Base/BlazorFeatures.Base.csproj" />
 </Solution>

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <PackageId>BlazorFeatures.Base.Server</PackageId>
@@ -23,11 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\BlazorFeatures.Base\BlazorFeatures.Base.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <SupportedPlatform Include="browser" />
+    <ProjectReference Include="..\BlazorFeatures.Base.Shared.Server\BlazorFeatures.Base.Shared.Server.csproj" />
   </ItemGroup>
 
 </Project>

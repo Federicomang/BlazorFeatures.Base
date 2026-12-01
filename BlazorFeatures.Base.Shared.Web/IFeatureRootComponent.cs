@@ -1,7 +1,7 @@
 ﻿
 using Microsoft.AspNetCore.Components;
 
-namespace BlazorFeatures.Base
+namespace BlazorFeatures.Base.Shared.Web
 {
     public interface IFeatureRootComponent : IComponent
     {

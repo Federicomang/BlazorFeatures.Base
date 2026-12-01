@@ -7,7 +7,7 @@ namespace BlazorFeatures.Base.Attributes
     {
         public FeaturePolicyAuthorizeAttribute()
         {
-            Policy = FeaturePolicyTools.BuildPolicyName(typeof(T));
+            Policy = FeaturePolicyTools.BuildPolicyName<T>();
         }
     }
 }

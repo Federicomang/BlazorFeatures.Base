@@ -2,7 +2,6 @@ using BlazorFeatures.Abstractions;
 using BlazorFeatures.Abstractions.Enums;
 using BlazorFeatures.Abstractions.Options;
 using BlazorFeatures.Base.Attributes;
-using BlazorFeatures.Base.Handler;
 using BlazorFeatures.Base.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -31,17 +30,13 @@ namespace BlazorFeatures.Base.Extensions
             return services;
         }
 
-        public static IServiceCollection AddFeatures(this IServiceCollection services, Action<FeatureConfigBuilder>? configure = null)
+        internal static IServiceCollection AddFeatures(this IServiceCollection services, IFeatureSystemHandler systemHandler, Action<FeatureConfigBuilder>? configure = null)
         {
             var baseFeatureType = typeof(IBaseFeature<,>);
             var featureOptionType = typeof(IFeatureOptions);
             var currentRenderType = Constants.IsClientEnvironment
                 ? RenderType.Client
                 : RenderType.Server;
-            var featureHandlerId = Constants.IsClientEnvironment
-                ? FeatureSystemHandlerConstants.Client
-                : FeatureSystemHandlerConstants.Server;
-
             var typesWithHandler = new TypesWithHandler();
             var featureRootComponents = new List<Type>();
             var featureOptions = new Dictionary<Type, IFeatureOptions>();
@@ -50,7 +45,6 @@ namespace BlazorFeatures.Base.Extensions
             var featureDescriptors = new List<FeatureDescriptor>();
             var assemblyDescriptors = new List<FeatureAssemblyDescriptor>();
             var capabilityRegistry = GetOrAddCapabilityRegistry(services);
-            Type? featureHandlerType = null;
 
             var builder = new FeatureConfigBuilder
             {
@@ -134,25 +128,15 @@ namespace BlazorFeatures.Base.Extensions
                     if (!isActive)
                         continue;
 
+                    systemHandler.HandleRegistrationLoop(new()
+                    {
+                        Interfaces = interfaces,
+                        Type = type
+                    });
+
                     if (interfaces.Contains(typeof(IFeatureRegistrationHandler)))
                         if (!typesWithHandler.Contains(type))
                             typesWithHandler.Add(type);
-
-                    if (interfaces.Contains(typeof(IFeatureRootComponent)))
-                        featureRootComponents.Add(type);
-
-                    if (interfaces.Contains(typeof(IFeatureSystemHandler))
-                        && type.GetCustomAttribute<GuidAttribute>()?.Value == featureHandlerId)
-                    {
-                        if (featureHandlerType != null && featureHandlerType != type)
-                        {
-                            throw new InvalidOperationException(
-                                $"Multiple feature system handlers were found for {currentRenderType}: " +
-                                $"{featureHandlerType.FullName}, {type.FullName}.");
-                        }
-
-                        featureHandlerType = type;
-                    }
 
                     if (featureOptionType.IsAssignableFrom(type))
                     {
@@ -170,7 +154,7 @@ namespace BlazorFeatures.Base.Extensions
                 }
             }
 
-            if (!builder.ScanLoadedAssemblies && featureHandlerType == null)
+            if (!builder.ScanLoadedAssemblies)
             {
                 throw new InvalidOperationException(
                     "Explicit-only feature discovery did not find the BlazorFeatures runtime handler. " +
@@ -183,14 +167,6 @@ namespace BlazorFeatures.Base.Extensions
                 featureDescriptors,
                 assemblyDescriptors,
                 currentRenderType);
-            var featureHandlerParams = new FeatureHandlerParams
-            {
-                Services = services,
-                FeatureContainer = containerService
-            };
-            var featureHandler = featureHandlerType != null
-                ? (IFeatureSystemHandler)Activator.CreateInstance(featureHandlerType, [featureHandlerParams])!
-                : null;
 
             services.AddScoped<IFeatureService, FeatureService>();
             services.AddOptions<FeatureTelemetryOptions>();
@@ -216,7 +192,6 @@ namespace BlazorFeatures.Base.Extensions
             foreach (var type in typesWithHandler)
                 FeatureRegistrationHandlerRunner.InvokeBefore(type, featureContainerConfig.ForHandler(type));
 
-            services.AddSingleton(new FeatureRootComponentsManager([.. featureRootComponents.Distinct()]));
             services.AddCascadingValue(Constants.ApplicationRenderTypeKey, serviceProvider =>
                 serviceProvider.GetRequiredService<ApplicationRenderTypeContainer>().RenderType);
             services.AddCascadingValue(Constants.JsonSerializerOptionsKey, serviceProvider =>
@@ -242,12 +217,17 @@ namespace BlazorFeatures.Base.Extensions
                 }
             }
 
-            featureHandler?.HandlePolicies(policies);
+            systemHandler.HandlePostRegistration(new()
+            {
+                Services = services,
+                FeatureContainer = containerService,
+                Policies = policies
+            });
 
             return services;
         }
 
-        public static IServiceProvider UseFeatures(this IServiceProvider services)
+        internal static IServiceProvider UseFeatures(this IServiceProvider services)
         {
             ArgumentNullException.ThrowIfNull(services);
 

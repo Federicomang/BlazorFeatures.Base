@@ -1,4 +1,4 @@
-﻿namespace BlazorFeatures.Base
+﻿namespace BlazorFeatures.Base.Shared.Web
 {
     public class FeatureRootComponentsManager
     {

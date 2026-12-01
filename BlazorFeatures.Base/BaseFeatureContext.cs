@@ -1,5 +1,4 @@
 ﻿using BlazorFeatures.Abstractions;
-
 using BlazorFeatures.Abstractions.Enums;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
