@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageId>BlazorFeatures.Base.Shared.Client</PackageId>
+    <Authors>Federico Mangini</Authors>
+    <Description>Shared feature registration for client applications.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RootNamespace>BlazorFeatures.Base.Client</RootNamespace>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <DotNetPackageVersion>10.0.15</DotNetPackageVersion>

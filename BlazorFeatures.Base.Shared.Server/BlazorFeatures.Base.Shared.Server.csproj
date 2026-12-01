@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageId>BlazorFeatures.Base.Shared.Server</PackageId>
+    <Authors>Federico Mangini</Authors>
+    <Description>Shared server feature execution, HTTP endpoints, and database configuration.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RootNamespace>BlazorFeatures.Base.Server</RootNamespace>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <DotNetPackageVersion>10.0.15</DotNetPackageVersion>

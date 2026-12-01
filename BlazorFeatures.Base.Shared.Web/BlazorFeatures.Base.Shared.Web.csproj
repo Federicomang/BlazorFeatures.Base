@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
+    <PackageId>BlazorFeatures.Base.Shared.Web</PackageId>
+    <Authors>Federico Mangini</Authors>
+    <Description>Shared Blazor component discovery and render-mode support for client and server applications.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <DotNetPackageVersion>10.0.15</DotNetPackageVersion>
     <DotNetPackageVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.0</DotNetPackageVersion>
