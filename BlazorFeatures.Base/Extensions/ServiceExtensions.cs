@@ -154,13 +154,6 @@ namespace BlazorFeatures.Base.Extensions
                 }
             }
 
-            if (!builder.ScanLoadedAssemblies)
-            {
-                throw new InvalidOperationException(
-                    "Explicit-only feature discovery did not find the BlazorFeatures runtime handler. " +
-                    "Add the active BlazorFeatures Base Client or Base Server assembly explicitly.");
-            }
-
             ValidatePolicies(policies);
 
             var containerService = new FeatureSystemContainerService(

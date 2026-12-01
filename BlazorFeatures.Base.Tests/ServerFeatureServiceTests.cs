@@ -1,6 +1,6 @@
 using BlazorFeatures.Abstractions;
-using BlazorFeatures.Base.Extensions;
 using BlazorFeatures.Base.Server;
+using BlazorFeatures.Base.Server.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;

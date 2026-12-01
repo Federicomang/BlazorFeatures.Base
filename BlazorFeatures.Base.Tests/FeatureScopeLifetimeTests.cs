@@ -1,4 +1,5 @@
 using BlazorFeatures.Abstractions;
+using BlazorFeatures.Abstractions.Enums;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BlazorFeatures.Base.Tests;
@@ -86,6 +87,7 @@ public sealed class FeatureScopeLifetimeTests
     private static ServiceProvider CreateProvider(ScopeLifetimeRecorder recorder)
     {
         var services = new ServiceCollection();
+        services.AddSingleton(new FeatureSystemContainerService([], [], RenderType.Server));
         services.AddScoped<IFeatureService, FeatureService>();
         services.AddScoped<TrackedScopedDependency>();
         services.AddScoped<IBaseFeature<DeferredRequest, LifetimeResponse>, DeferredFeature>();

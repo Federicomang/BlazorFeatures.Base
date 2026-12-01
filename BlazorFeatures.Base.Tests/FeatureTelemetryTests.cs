@@ -1,4 +1,5 @@
 using BlazorFeatures.Abstractions;
+using BlazorFeatures.Abstractions.Enums;
 using BlazorFeatures.Base.Options;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
@@ -134,6 +135,7 @@ public class FeatureTelemetryTests
     {
         var services = new ServiceCollection();
         services.AddOptions<FeatureTelemetryOptions>();
+        services.AddSingleton(new FeatureSystemContainerService([], [], RenderType.Server));
         services.AddScoped<IFeatureService, FeatureService>();
         configure(services);
         return services.BuildServiceProvider();

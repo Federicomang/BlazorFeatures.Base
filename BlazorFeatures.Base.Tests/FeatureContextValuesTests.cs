@@ -1,5 +1,5 @@
 using BlazorFeatures.Abstractions;
-using BlazorFeatures.Base.Extensions;
+using BlazorFeatures.Abstractions.Enums;
 using BlazorFeatures.Base.Server;
 using BlazorFeatures.Base.Server.Extensions;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -139,6 +139,7 @@ public class FeatureContextValuesTests
         Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
+        services.AddSingleton(new FeatureSystemContainerService([], [], RenderType.Server));
         services.AddScoped<IFeatureService, FeatureService>();
         services.AddScoped<IBaseFeature<ParentRequest, TestResponse>, ParentFeature>();
         services.AddScoped<IBaseFeature<ChildRequest, TestResponse>, ChildFeature>();

@@ -1,7 +1,7 @@
 using BlazorFeatures.Abstractions;
 using BlazorFeatures.Abstractions.Enums;
-using BlazorFeatures.Base.Extensions;
 using BlazorFeatures.Base.Server;
+using BlazorFeatures.Base.Server.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BlazorFeatures.Base.Tests;
@@ -132,14 +132,17 @@ public class FeatureTypeResolverTests
     }
 
     [Fact]
-    public void Explicit_only_discovery_requires_the_active_runtime_assembly()
+    public void Explicit_only_discovery_registers_the_server_handler_without_scanning_its_assembly()
     {
         var services = new ServiceCollection();
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
-            services.AddFeatures(features => features.ScanLoadedAssemblies = false));
+        services.AddFeatures(features => features.ScanLoadedAssemblies = false);
 
-        Assert.Contains("runtime handler", exception.Message);
+        using var provider = services.BuildServiceProvider();
+        Assert.Empty(provider.GetRequiredService<IFeatureRegistry>().Assemblies);
+        Assert.Contains(services, descriptor =>
+            descriptor.ServiceType == typeof(IServerFeatureService)
+            && descriptor.ImplementationType == typeof(ServerFeatureService));
     }
 
     private static FeatureDescriptor Descriptor(
