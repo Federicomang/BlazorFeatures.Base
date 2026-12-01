@@ -41,6 +41,10 @@ namespace BlazorFeatures.Base
 
         public RenderType CurrentRenderType { get; }
 
+        public bool IsClientEnvironment => CurrentRenderType is RenderType.Client or RenderType.Both;
+
+        public bool IsServerEnvironment => CurrentRenderType is RenderType.Server or RenderType.Both;
+
         public IReadOnlyList<FeatureAssemblyDescriptor> Assemblies => _assemblies;
 
         public IReadOnlyList<FeatureDescriptor> Features => _features;

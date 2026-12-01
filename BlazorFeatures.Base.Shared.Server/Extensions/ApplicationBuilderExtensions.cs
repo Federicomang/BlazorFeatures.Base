@@ -42,7 +42,7 @@ namespace BlazorFeatures.Base.Server.Extensions
 
         public static void UseFeatures(this IApplicationBuilder applicationBuilder)
         {
-            Base.Extensions.ServiceExtensions.UseFeatures(applicationBuilder.ApplicationServices);
+            ServiceExtensions.UseFeatures(applicationBuilder.ApplicationServices);
             applicationBuilder.MapFeatureEndpoints();
         }
     }

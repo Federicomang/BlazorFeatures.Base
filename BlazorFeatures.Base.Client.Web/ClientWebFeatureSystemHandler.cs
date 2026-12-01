@@ -5,7 +5,8 @@ namespace BlazorFeatures.Base.Client.Web
     internal class ClientWebFeatureSystemHandler : IFeatureSystemHandler
     {
         private readonly ClientFeatureSystemHandler ClientSystemHandler = new();
-        private readonly WebFeatureSystemHandler WebSystemHandler = new();
+        private readonly WebFeatureSystemHandler WebSystemHandler = new(true);
+        public bool IsClientEnvironment => true;
 
         public void HandlePostRegistration(FeaturePostRegistrationContext context)
         {

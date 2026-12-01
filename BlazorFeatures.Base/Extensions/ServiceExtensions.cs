@@ -34,7 +34,7 @@ namespace BlazorFeatures.Base.Extensions
         {
             var baseFeatureType = typeof(IBaseFeature<,>);
             var featureOptionType = typeof(IFeatureOptions);
-            var currentRenderType = Constants.IsClientEnvironment
+            var currentRenderType = systemHandler.IsClientEnvironment
                 ? RenderType.Client
                 : RenderType.Server;
             var typesWithHandler = new TypesWithHandler();

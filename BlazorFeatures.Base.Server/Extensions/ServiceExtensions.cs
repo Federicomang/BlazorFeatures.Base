@@ -5,7 +5,7 @@ namespace BlazorFeatures.Base.Server.Extensions
 {
     public static class ServiceExtensions
     {
-        public static IServiceCollection AddFeatures(IServiceCollection services, Action<FeatureConfigBuilder>? configure = null)
+        public static IServiceCollection AddFeatures(this IServiceCollection services, Action<FeatureConfigBuilder>? configure = null)
         {
             return BaseExtensions.AddFeatures(services, new ServerFeatureSystemHandler(), configure);
         }

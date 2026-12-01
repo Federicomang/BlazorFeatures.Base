@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using BlazorFeatures.Abstractions.Enums;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace BlazorFeatures.Base
@@ -18,6 +19,7 @@ namespace BlazorFeatures.Base
 
     internal interface IFeatureSystemHandler
     {
+        bool IsClientEnvironment { get; }
         void HandleRegistrationLoop(FeatureRegistrationLoopContext context);
         void HandlePostRegistration(FeaturePostRegistrationContext context);
     }

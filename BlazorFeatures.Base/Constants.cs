@@ -6,8 +6,5 @@ namespace BlazorFeatures.Base
     {
         public const string ApplicationRenderTypeKey = "FeatureApplicationRenderType";
         public const string JsonSerializerOptionsKey = "FeatureJsonSerializerOptions";
-
-        public static bool IsClientEnvironment => RuntimeInformation.ProcessArchitecture == Architecture.Wasm;
-        public static bool IsServerEnvironment => !IsClientEnvironment;
     }
 }

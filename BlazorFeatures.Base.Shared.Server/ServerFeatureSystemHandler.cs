@@ -6,6 +6,8 @@ namespace BlazorFeatures.Base.Server
 {
     internal class ServerFeatureSystemHandler : IFeatureSystemHandler
     {
+        public bool IsClientEnvironment => false;
+
         public void HandlePostRegistration(FeaturePostRegistrationContext context)
         {
             context.Services.AddAuthorization(authorizationOptions =>

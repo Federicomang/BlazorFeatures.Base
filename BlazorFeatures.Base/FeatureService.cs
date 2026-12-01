@@ -12,6 +12,7 @@ namespace BlazorFeatures.Base
 {
     public class FeatureService(
         IServiceProvider sp,
+        FeatureSystemContainerService featureContainerService,
         IEnumerable<IFeatureCallerContextEnricher> callerContextEnrichers) : IFeatureService
     {
         private static readonly EventId FeatureStartedEvent = new(1000, "FeatureStarted");
@@ -77,7 +78,7 @@ namespace BlazorFeatures.Base
                 featureContext = featureContext == null
                     ? new BaseFeatureContext(
                         request,
-                        Constants.IsClientEnvironment
+                        featureContainerService.IsClientEnvironment
                             ? FeatureInvocationSource.Client
                             : FeatureInvocationSource.Server,
                         callerContext: callerContext)
@@ -111,7 +112,7 @@ namespace BlazorFeatures.Base
                 ?? new FeatureTelemetryOptions();
                 logger = serviceProvider.GetService<ILogger<FeatureService>>()
                     ?? NullLogger<FeatureService>.Instance;
-                var renderTarget = Constants.IsClientEnvironment
+                var renderTarget = featureContainerService.IsClientEnvironment
                     ? RenderType.Client
                     : RenderType.Server;
                 var metricTags = new TagList
@@ -192,7 +193,7 @@ namespace BlazorFeatures.Base
                         FormatType(handler.GetType()));
 
                     FeatureResponse<Response> response;
-                    if (Constants.IsClientEnvironment)
+                    if (featureContainerService.IsClientEnvironment)
                     {
                         var clientHandler = new ClientHandler<Response>(handler, request, cancellationToken);
                         response = await clientHandler.Handle(featureContext);

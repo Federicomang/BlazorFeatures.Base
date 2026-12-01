@@ -6,6 +6,8 @@ namespace BlazorFeatures.Base.Client
 {
     internal class ClientFeatureSystemHandler : IFeatureSystemHandler
     {
+        public bool IsClientEnvironment => true;
+
         public void HandlePostRegistration(FeaturePostRegistrationContext context)
         {
             context.Services.TryAddEnumerable(
