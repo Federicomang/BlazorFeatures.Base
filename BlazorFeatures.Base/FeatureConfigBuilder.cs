@@ -12,7 +12,7 @@ namespace BlazorFeatures.Base
 
         internal List<Assembly> Assemblies { get; set; } = [];
 
-        internal HashSet<Assembly> ExplicitAssemblies { get; } = [];
+        internal List<Assembly> ExplicitAssemblies { get; } = [];
 
         public bool ScanLoadedAssemblies { get; set; } = true;
 
@@ -22,8 +22,10 @@ namespace BlazorFeatures.Base
 
         public bool RemoveAssembly(Assembly assembly)
         {
-            ExplicitAssemblies.Remove(assembly);
-            return Assemblies.RemoveAll(candidate => candidate == assembly) > 0;
+            ArgumentNullException.ThrowIfNull(assembly);
+            var removedExplicit = ExplicitAssemblies.Remove(assembly);
+            var removedAll = Assemblies.Remove(assembly);
+            return removedExplicit || removedAll;
         }
 
         public void AddAssemblies(params Assembly[] assemblies)
@@ -33,11 +35,23 @@ namespace BlazorFeatures.Base
             foreach (var assembly in assemblies)
             {
                 ArgumentNullException.ThrowIfNull(assembly);
-                Assemblies.Add(assembly);
-                ExplicitAssemblies.Add(assembly);
+                MoveToEnd(Assemblies, assembly);
+                MoveToEnd(ExplicitAssemblies, assembly);
             }
         }
 
         public void AddAssemblyContaining<T>() => AddAssemblies(typeof(T).Assembly);
+
+        internal Assembly[] GetAssemblies()
+        {
+            var items = ScanLoadedAssemblies ? Assemblies : ExplicitAssemblies;
+            return [.. items];
+        }
+
+        private static void MoveToEnd(List<Assembly> list, Assembly assembly)
+        {
+            list.Remove(assembly);
+            list.Add(assembly);
+        }
     }
 }

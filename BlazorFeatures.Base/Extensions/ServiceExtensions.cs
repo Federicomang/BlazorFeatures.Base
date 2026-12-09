@@ -45,6 +45,7 @@ namespace BlazorFeatures.Base.Extensions
             var featureDescriptors = new List<FeatureDescriptor>();
             var assemblyDescriptors = new List<FeatureAssemblyDescriptor>();
             var capabilityRegistry = GetOrAddCapabilityRegistry(services);
+            Type? featureLifetimeType = null;
 
             var builder = new FeatureConfigBuilder
             {
@@ -52,12 +53,7 @@ namespace BlazorFeatures.Base.Extensions
             };
             configure?.Invoke(builder);
 
-            var assembliesToScan = builder.Assemblies
-                .Where(assembly => builder.ScanLoadedAssemblies
-                    || builder.ExplicitAssemblies.Contains(assembly))
-                .Distinct()
-                .OrderBy(assembly => assembly.FullName, StringComparer.Ordinal)
-                .ToArray();
+            var assembliesToScan = builder.GetAssemblies();
 
             foreach (var assembly in assembliesToScan)
             {
@@ -134,6 +130,11 @@ namespace BlazorFeatures.Base.Extensions
                         Type = type
                     });
 
+                    if(interfaces.Contains(typeof(IFeatureInvocationLifetime)))
+                    {
+                        featureLifetimeType = type;
+                    }
+
                     if (interfaces.Contains(typeof(IFeatureRegistrationHandler)))
                         if (!typesWithHandler.Contains(type))
                             typesWithHandler.Add(type);
@@ -168,6 +169,11 @@ namespace BlazorFeatures.Base.Extensions
             services.AddSingleton<FeatureStartupState>();
             services.AddSingleton(new ApplicationRenderTypeContainer(builder.ApplicationRenderType));
             services.AddSingleton<IFeatureRegistry>(containerService);
+
+            if(featureLifetimeType != null)
+            {
+                services.AddSingleton(typeof(IFeatureInvocationLifetime), featureLifetimeType);
+            }
 
             foreach (var featureOption in featureOptions)
             {
