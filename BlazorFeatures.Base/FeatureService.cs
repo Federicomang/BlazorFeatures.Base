@@ -65,6 +65,33 @@ namespace BlazorFeatures.Base
 
         private async Task<FeatureResponse<Response>> Run<Response>(Type requestType, IBaseFeatureRequest<Response> request, IFeatureContext? featureContext, CancellationToken cancellationToken = default) where Response : class
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (featureContext != null && featureContext.FeatureChain.TryGetValue(featureContext.NodeId, out var parent))
+            {
+                var parentToken = parent.CancellationToken;
+                using var linked = parentToken.CanBeCanceled && cancellationToken.CanBeCanceled && parentToken != cancellationToken
+                    ? CancellationTokenSource.CreateLinkedTokenSource(parentToken, cancellationToken)
+                    : null;
+                var token = linked?.Token ?? (parentToken.CanBeCanceled ? parentToken : cancellationToken);
+                return await InvokeAsync(token);
+            }
+
+            var lifetime = sp.GetService<IFeatureInvocationLifetime>();
+            return lifetime == null
+                ? await InvokeAsync(cancellationToken)
+                : await lifetime.RunAsync(request, featureContext, InvokeAsync, cancellationToken);
+
+            async Task<FeatureResponse<Response>> InvokeAsync(CancellationToken token)
+            {
+                token.ThrowIfCancellationRequested();
+                var response = await RunCore(requestType, request, featureContext, token);
+                token.ThrowIfCancellationRequested();
+                return response;
+            }
+        }
+
+        private async Task<FeatureResponse<Response>> RunCore<Response>(Type requestType, IBaseFeatureRequest<Response> request, IFeatureContext? featureContext, CancellationToken cancellationToken) where Response : class
+        {
             Guid? parentNodeId = null;
             var isNestedInvocation = featureContext != null
                 && featureContext.FeatureChain.ContainsKey(featureContext.NodeId);
@@ -157,16 +184,20 @@ namespace BlazorFeatures.Base
                     ["FeatureRenderTarget"] = renderTarget.ToString()
                 });
 
-                logger.LogDebug(
-                    FeatureStartedEvent,
-                    "Executing feature {FeatureRequestType}",
-                    FormatType(requestType));
+                if(logger.IsEnabled(LogLevel.Debug))
+                {
+                    logger.LogDebug(
+                        FeatureStartedEvent,
+                        "Executing feature {FeatureRequestType}",
+                        FormatType(requestType));
+                }
 
                 var startedAt = Stopwatch.GetTimestamp();
                 var outcome = "error";
 
                 try
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     var featureContract = ReflectionTools.GetGenericType(
                         typeof(IBaseFeature<,>),
                         requestType,
@@ -181,7 +212,8 @@ namespace BlazorFeatures.Base
                     var chainInfo = new FeatureChainInfo(
                         parentNodeId,
                         featureContext,
-                        serviceProvider);
+                        serviceProvider,
+                        cancellationToken);
                     if (!featureContext.FeatureChain.TryAdd(featureContext.NodeId, chainInfo))
                     {
                         throw new InvalidOperationException(
@@ -207,6 +239,7 @@ namespace BlazorFeatures.Base
                             : await serverService.HandleServer(handler, serverHandler, requestType, request, featureContext, cancellationToken);
                     }
 
+                    cancellationToken.ThrowIfCancellationRequested();
                     outcome = response.Success ? "success" : "failure";
                     activity?.SetTag("blazorfeatures.success", response.Success);
                     if (response.StatusCode.HasValue)
@@ -226,12 +259,15 @@ namespace BlazorFeatures.Base
                         activity?.SetStatus(ActivityStatusCode.Ok);
                     }
 
-                    logger.LogDebug(
-                        FeatureCompletedEvent,
-                        "Feature {FeatureRequestType} completed with outcome {FeatureOutcome} and status code {FeatureStatusCode}",
-                        FormatType(requestType),
-                        outcome,
-                        response.StatusCode is null ? null : (int)response.StatusCode);
+                    if (logger.IsEnabled(LogLevel.Debug))
+                    {
+                        logger.LogDebug(
+                            FeatureCompletedEvent,
+                            "Feature {FeatureRequestType} completed with outcome {FeatureOutcome} and status code {FeatureStatusCode}",
+                            FormatType(requestType),
+                            outcome,
+                            response.StatusCode is null ? null : (int)response.StatusCode);
+                    }
 
                     return response;
                 }

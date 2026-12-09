@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace BlazorFeatures.Abstractions
 {
@@ -11,16 +12,19 @@ namespace BlazorFeatures.Abstractions
         public IBaseFeatureRequest Request { get; }
 
         public IServiceProvider ServiceProvider { get; }
+        internal CancellationToken CancellationToken { get; }
 
         internal FeatureChainInfo(
             Guid? parentNodeId,
             IFeatureContext context,
-            IServiceProvider serviceProvider)
+            IServiceProvider serviceProvider,
+            CancellationToken cancellationToken = default)
         {
             ParentNodeId = parentNodeId;
             NodeId = context.NodeId;
             Request = context.FeatureRequest;
             ServiceProvider = serviceProvider;
+            CancellationToken = cancellationToken;
         }
     }
 }
