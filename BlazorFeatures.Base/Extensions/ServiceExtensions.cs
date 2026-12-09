@@ -172,7 +172,12 @@ namespace BlazorFeatures.Base.Extensions
 
             if(featureLifetimeType != null)
             {
-                services.AddSingleton(typeof(IFeatureInvocationLifetime), featureLifetimeType);
+                var serviceLifetime = featureLifetimeType.GetCustomAttribute<FeatureServiceLifetimeAttribute>()?.Lifetime
+                    ?? ServiceLifetime.Scoped;
+                services.Add(ServiceDescriptor.Describe(
+                    typeof(IFeatureInvocationLifetime),
+                    featureLifetimeType,
+                    serviceLifetime));
             }
 
             foreach (var featureOption in featureOptions)
