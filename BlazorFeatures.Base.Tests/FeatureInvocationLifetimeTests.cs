@@ -16,9 +16,9 @@ public sealed class FeatureInvocationLifetimeTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var childToken = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var running = features.Run(new ParentRequest(new ChildRequest(entered, release, childToken)));
+        var running = features.Run(new ParentRequest(new ChildRequest(entered, release, childToken)), TestContext.Current.CancellationToken);
 
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         host.Token = CancellationToken.None;
         lifetime.Cancel();
         release.SetResult();
@@ -27,7 +27,7 @@ public sealed class FeatureInvocationLifetimeTests
         Assert.True((await childToken.Task).IsCancellationRequested);
         Assert.Equal(1, host.InvocationCount);
 
-        var response = await features.Run(new ParentRequest(new ChildRequest(entered, release, childToken)));
+        var response = await features.Run(new ParentRequest(new ChildRequest(entered, release, childToken)), TestContext.Current.CancellationToken);
         Assert.True(response.Success);
         Assert.Equal(2, host.InvocationCount);
     }
@@ -45,7 +45,7 @@ public sealed class FeatureInvocationLifetimeTests
 
         var running = provider.GetRequiredService<IFeatureService>()
             .Run(new ParentRequest(new ChildRequest(entered, release, childToken)), caller.Token);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         caller.Cancel();
         release.SetResult();
 

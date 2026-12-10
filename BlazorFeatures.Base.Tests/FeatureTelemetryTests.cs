@@ -26,7 +26,7 @@ public class FeatureTelemetryTests
         var context = new BaseFeatureContext(request);
 
         var response = await scope.ServiceProvider.GetRequiredService<IFeatureService>()
-            .Run(request, context);
+            .Run(request, context, TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         Assert.NotNull(recordedActivity);
@@ -57,7 +57,7 @@ public class FeatureTelemetryTests
         using var scope = provider.CreateScope();
 
         var response = await scope.ServiceProvider.GetRequiredService<IFeatureService>()
-            .Run(request, context);
+            .Run(request, context, TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         var parent = Assert.Single(activities, activity => activity.DisplayName == $"Feature {nameof(ParentRequest)}");
@@ -87,7 +87,7 @@ public class FeatureTelemetryTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             scope.ServiceProvider.GetRequiredService<IFeatureService>()
-                .Run(new ThrowingRequest("secret")));
+                .Run(new ThrowingRequest("secret"), TestContext.Current.CancellationToken));
 
         Assert.NotNull(recordedActivity);
         Assert.Equal(ActivityStatusCode.Error, recordedActivity.Status);
@@ -120,7 +120,7 @@ public class FeatureTelemetryTests
         using var scope = provider.CreateScope();
 
         await scope.ServiceProvider.GetRequiredService<IFeatureService>()
-            .Run(new TelemetryRequest("payload"));
+            .Run(new TelemetryRequest("payload"), TestContext.Current.CancellationToken);
 
         Assert.Contains(measurements, measurement =>
             measurement.Instrument == BlazorFeaturesTelemetry.ExecutionCounterName

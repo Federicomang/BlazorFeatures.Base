@@ -39,7 +39,7 @@ public class FeatureContextValuesTests
 
         var response = await scope.ServiceProvider
             .GetRequiredService<IFeatureService>()
-            .Run(request, context);
+            .Run(request, context, TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         Assert.Equal("root", context.TempValues["root-temp"]);
@@ -60,7 +60,7 @@ public class FeatureContextValuesTests
 
         var response = await scope.ServiceProvider
             .GetRequiredService<IFeatureService>()
-            .Run(request, context);
+            .Run(request, context, TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         Assert.Same(httpContext, HttpFeature.SeenHttpContext);
@@ -80,7 +80,7 @@ public class FeatureContextValuesTests
         var context = new BaseFeatureContext(request);
 
         var response = await provider.GetRequiredService<IFeatureService>()
-            .Run(request, context);
+            .Run(request, context, TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         var parentNode = Assert.Single(
@@ -121,8 +121,8 @@ public class FeatureContextValuesTests
 
         var response = await callerScope.ServiceProvider
             .GetRequiredService<IFeatureService>()
-            .Run(new AuthParentRequest());
-
+            .Run(new AuthParentRequest(), TestContext.Current.CancellationToken);
+            
         Assert.True(response.Success);
         Assert.Equal(1, authenticationTracker.CreatedProviders);
         Assert.Equal(1, authenticationTracker.AuthenticationStateReads);

@@ -222,7 +222,7 @@ public class HttpBindingTests
             jsonOptions: null,
             typeHints: hints);
         var requestBody = new MemoryStream();
-        await multipart.CopyToAsync(requestBody);
+        await multipart.CopyToAsync(requestBody, TestContext.Current.CancellationToken);
         requestBody.Position = 0;
 
         var context = CreateContext();
@@ -246,7 +246,7 @@ public class HttpBindingTests
         Assert.Equal(["one.bin", "two.bin"], model.Attachments!.Select(file => file.FileName));
 
         using var reader = new StreamReader(model.Document.Content);
-        Assert.Equal("file content", await reader.ReadToEndAsync());
+        Assert.Equal("file content", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
     }
 
     private static DefaultHttpContext CreateContext()

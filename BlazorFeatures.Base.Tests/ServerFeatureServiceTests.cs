@@ -46,7 +46,8 @@ public class ServerFeatureServiceTests
                 handler,
                 typeof(TestRequest),
                 new TestRequest(),
-                new BaseFeatureContext(new TestRequest()));
+                new BaseFeatureContext(new TestRequest()),
+                TestContext.Current.CancellationToken);
 
         Assert.False(response.Success);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -70,7 +71,8 @@ public class ServerFeatureServiceTests
                 handler,
                 typeof(TestRequest),
                 new TestRequest(),
-                new BaseFeatureContext(new TestRequest()));
+                new BaseFeatureContext(new TestRequest()),
+                TestContext.Current.CancellationToken);
 
         Assert.False(response.Success);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -99,7 +101,8 @@ public class ServerFeatureServiceTests
                 handler,
                 typeof(TestRequest),
                 new TestRequest(),
-                new BaseFeatureContext(new TestRequest()));
+                new BaseFeatureContext(new TestRequest()),
+                TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         Assert.Equal(
@@ -122,7 +125,8 @@ public class ServerFeatureServiceTests
                 handler,
                 typeof(TestRequest),
                 new TestRequest(),
-                new BaseFeatureContext(new TestRequest()));
+                new BaseFeatureContext(new TestRequest()),
+                TestContext.Current.CancellationToken);
 
         Assert.False(response.Success);
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
@@ -148,7 +152,8 @@ public class ServerFeatureServiceTests
                     handler,
                     typeof(TestRequest),
                     new TestRequest(),
-                    featureContext));
+                    featureContext,
+                    TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -188,7 +193,8 @@ public class ServerFeatureServiceTests
                 handler,
                 typeof(TestRequest),
                 new TestRequest(),
-                new BaseFeatureContext(new TestRequest()));
+                new BaseFeatureContext(new TestRequest()),
+                TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
     }
@@ -210,7 +216,8 @@ public class ServerFeatureServiceTests
                 new TestRequest(),
                 new BaseFeatureContext(
                     new TestRequest(),
-                    callerContext: new FeatureCallerContext(AuthenticatedPrincipal())));
+                    callerContext: new FeatureCallerContext(AuthenticatedPrincipal())),
+                TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
     }
@@ -233,7 +240,8 @@ public class ServerFeatureServiceTests
                 new TestRequest(),
                 new BaseFeatureContext(
                     new TestRequest(),
-                    callerContext: new FeatureCallerContext(user)));
+                    callerContext: new FeatureCallerContext(user)),
+                TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
     }

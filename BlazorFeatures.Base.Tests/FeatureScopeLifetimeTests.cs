@@ -15,13 +15,13 @@ public sealed class FeatureScopeLifetimeTests
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         var response = await provider.GetRequiredService<IFeatureService>()
-            .Run(new DeferredRequest(deferredOperation.Task));
+            .Run(new DeferredRequest(deferredOperation.Task), TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         Assert.False(recorder.ScopeDisposed.Task.IsCompleted);
 
         deferredOperation.SetResult();
-        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, recorder.DisposeCount);
     }
 
@@ -36,7 +36,7 @@ public sealed class FeatureScopeLifetimeTests
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         var response = await provider.GetRequiredService<IFeatureService>()
-            .Run(new DeferredRequest(firstOperation.Task, secondOperation.Task));
+            .Run(new DeferredRequest(firstOperation.Task, secondOperation.Task), TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         firstOperation.SetResult();
@@ -44,7 +44,7 @@ public sealed class FeatureScopeLifetimeTests
         Assert.False(recorder.ScopeDisposed.Task.IsCompleted);
 
         secondOperation.SetResult();
-        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, recorder.DisposeCount);
     }
 
@@ -56,10 +56,10 @@ public sealed class FeatureScopeLifetimeTests
 
         var response = await provider.GetRequiredService<IFeatureService>()
             .Run(new DeferredRequest(Task.FromException(
-                new InvalidOperationException("Deferred failure"))));
+                new InvalidOperationException("Deferred failure"))), TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
-        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, recorder.DisposeCount);
     }
 
@@ -72,7 +72,7 @@ public sealed class FeatureScopeLifetimeTests
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         var response = await provider.GetRequiredService<IFeatureService>()
-            .Run(new ReuseParentRequest(deferredOperation.Task));
+            .Run(new ReuseParentRequest(deferredOperation.Task), TestContext.Current.CancellationToken);
 
         Assert.True(response.Success);
         Assert.Equal(recorder.ParentScopeId, recorder.ChildScopeId);
@@ -80,7 +80,7 @@ public sealed class FeatureScopeLifetimeTests
         Assert.False(recorder.ScopeDisposed.Task.IsCompleted);
 
         deferredOperation.SetResult();
-        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await recorder.ScopeDisposed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, recorder.DisposeCount);
     }
 
