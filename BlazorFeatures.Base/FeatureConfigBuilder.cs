@@ -20,6 +20,8 @@ namespace BlazorFeatures.Base
 
         public Action<IFeatureOptions>? OptionsConfigurator { get; set; }
 
+        public Func<Type, bool>? TypeIgnoreFunc { get; set; }
+
         public bool RemoveAssembly(Assembly assembly)
         {
             ArgumentNullException.ThrowIfNull(assembly);

@@ -30,6 +30,22 @@ namespace BlazorFeatures.Base.Extensions
             return services;
         }
 
+        private static bool AssemblyFilter(Type type, Func<Type, bool>? selector)
+        {
+            if(!type.IsAbstract && !type.IsInterface)
+            {
+                if(selector?.Invoke(type) is not true)
+                {
+                    var manualRegistration = type.GetCustomAttribute<FeatureManualRegistrationAttribute>();
+                    if(manualRegistration is null)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         internal static IServiceCollection AddFeatures(this IServiceCollection services, IFeatureSystemHandler systemHandler, Action<FeatureConfigBuilder>? configure = null)
         {
             var baseFeatureType = typeof(IBaseFeature<,>);
@@ -79,7 +95,7 @@ namespace BlazorFeatures.Base.Extensions
                     builder.ExplicitAssemblies.Contains(assembly),
                     assemblyTypes));
 
-                foreach (var type in assemblyTypes.Where(type => !type.IsAbstract && !type.IsInterface))
+                foreach (var type in assemblyTypes.Where(type => AssemblyFilter(type, builder.TypeIgnoreFunc)))
                 {
                     var interfaces = type.GetInterfaces();
                     var featureContracts = interfaces
