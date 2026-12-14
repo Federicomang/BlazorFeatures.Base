@@ -76,10 +76,10 @@ namespace BlazorFeatures.Base
 
         public IReadOnlyList<Type> ClientTypes => [.. _assemblies
             .Where(descriptor => descriptor.RenderType is RenderType.Client or RenderType.Both)
-            .SelectMany(descriptor => descriptor.Types)];
+            .SelectMany(descriptor => descriptor.RegistrationTypes)];
 
         public IReadOnlyList<Type> ServerTypes => [.. _assemblies
             .Where(descriptor => descriptor.RenderType is RenderType.Server or RenderType.Both)
-            .SelectMany(descriptor => descriptor.Types)];
+            .SelectMany(descriptor => descriptor.RegistrationTypes)];
     }
 }

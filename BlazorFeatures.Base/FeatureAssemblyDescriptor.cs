@@ -1,23 +1,22 @@
 using BlazorFeatures.Abstractions.Enums;
-using System.Collections.ObjectModel;
 using System.Reflection;
 
 namespace BlazorFeatures.Base
 {
     public sealed class FeatureAssemblyDescriptor
     {
-        private readonly ReadOnlyCollection<Type> _types;
-
         internal FeatureAssemblyDescriptor(
             Assembly assembly,
             RenderType renderType,
             bool isExplicitlyRegistered,
-            Type[] types)
+            Type[] types,
+            Type[] registrationTypes)
         {
             Assembly = assembly;
             RenderType = renderType;
             IsExplicitlyRegistered = isExplicitlyRegistered;
-            _types = Array.AsReadOnly(types);
+            AllTypes = Array.AsReadOnly(types);
+            RegistrationTypes = Array.AsReadOnly(registrationTypes);
         }
 
         public Assembly Assembly { get; }
@@ -26,6 +25,8 @@ namespace BlazorFeatures.Base
 
         public bool IsExplicitlyRegistered { get; }
 
-        public IReadOnlyList<Type> Types => _types;
+        public IReadOnlyList<Type> RegistrationTypes { get; }
+
+        internal IReadOnlyList<Type> AllTypes { get; }
     }
 }

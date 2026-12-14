@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\BlazorFeatures.Base\BlazorFeatures.Base.csproj" />
     <ProjectReference Include="..\BlazorFeatures.Base.Server\BlazorFeatures.Base.Server.csproj" />
+    <ProjectReference Include="..\BlazorFeatures.Base.Server.Web\BlazorFeatures.Base.Server.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,8 +1,13 @@
 using BlazorFeatures.Abstractions;
 using BlazorFeatures.Abstractions.Enums;
+using BlazorFeatures.Base.Attributes;
 using BlazorFeatures.Base.Server;
 using BlazorFeatures.Base.Server.Extensions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
+using System.Reflection.Emit;
 
 namespace BlazorFeatures.Base.Tests;
 
@@ -143,6 +148,97 @@ public class FeatureTypeResolverTests
         Assert.Contains(services, descriptor =>
             descriptor.ServiceType == typeof(IServerFeatureService)
             && descriptor.ImplementationType == typeof(ServerFeatureService));
+    }
+
+    [Fact]
+    public async Task AddFeature_overrides_automatic_registration_filters_for_services_and_endpoints()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("BlazorFeatures.ExplicitRegistrationTests"), AssemblyBuilderAccess.RunAndCollect);
+        var module = assembly.DefineDynamicModule("Features");
+        var filtered = DefineEndpointFeature(module, "FilteredFeature", typeof(TestFeature), "/filtered").CreateType();
+        var manualBuilder = DefineEndpointFeature(module, "ManualFeature", typeof(GenericFeatureBase<int>), "/manual");
+        manualBuilder.SetCustomAttribute(new CustomAttributeBuilder(
+            typeof(FeatureManualRegistrationAttribute).GetConstructor(Type.EmptyTypes)!, []));
+        var manual = manualBuilder.CreateType();
+        assembly.SetCustomAttribute(new CustomAttributeBuilder(
+            typeof(FeatureAssemblyAttribute).GetConstructor([typeof(RenderType)])!, [RenderType.Server]));
+
+        void ConfigureScan(FeatureConfigBuilder builder)
+        {
+            builder.ScanLoadedAssemblies = false;
+            builder.AddAssemblies(filtered.Assembly);
+            builder.RegistrationIgnoreFunc = type => type == filtered;
+        }
+
+        var automatic = WebApplication.CreateSlimBuilder();
+        automatic.Services.AddFeatures(ConfigureScan);
+        await using var automaticApp = automatic.Build();
+        automaticApp.MapFeatureEndpoints();
+        Assert.Empty(automaticApp.Services.GetRequiredService<IFeatureRegistry>().Features);
+        Assert.Empty(((IEndpointRouteBuilder)automaticApp).DataSources);
+
+        var explicitRegistration = WebApplication.CreateSlimBuilder();
+        explicitRegistration.Services.AddFeatures(builder =>
+        {
+            ConfigureScan(builder);
+            builder.AddFeature(filtered);
+            builder.AddFeature(manual);
+            builder.AddFeature(filtered);
+        });
+
+        await using var explicitApp = explicitRegistration.Build();
+        explicitApp.MapFeatureEndpoints();
+        using var scope = explicitApp.Services.CreateScope();
+        var registry = explicitApp.Services.GetRequiredService<IFeatureRegistry>();
+        Assert.Equal(2, registry.ActiveFeatures.Count);
+        Assert.All(registry.ActiveFeatures, feature => Assert.Equal(RenderType.Server, feature.RenderType));
+        Assert.Equal(filtered, registry.Resolve(typeof(TestRequest), typeof(TestResponse)).ImplementationType);
+        Assert.IsType(filtered, Assert.Single(scope.ServiceProvider.GetServices<IBaseFeature<TestRequest, TestResponse>>()));
+        Assert.IsType(manual, Assert.Single(scope.ServiceProvider.GetServices<IBaseFeature<GenericRequest<int>, GenericResponse<int>>>()));
+        var routes = ((IEndpointRouteBuilder)explicitApp).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText)
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(["/filtered", "/manual"], routes);
+    }
+
+    [Fact]
+    public void AddFeature_can_register_a_single_type_without_scanning_its_assembly()
+    {
+        var services = new ServiceCollection();
+        services.AddFeatures(builder =>
+        {
+            builder.ScanLoadedAssemblies = false;
+            builder.AddFeature<FirstFeature>();
+        });
+
+        using var provider = services.BuildServiceProvider();
+        var registry = provider.GetRequiredService<IFeatureRegistry>();
+        var feature = Assert.Single(registry.ActiveFeatures);
+        Assert.Equal(typeof(FirstFeature), feature.ImplementationType);
+        Assert.Equal(RenderType.Both, feature.RenderType);
+        Assert.Equal(typeof(FirstFeature), Assert.Single(Assert.Single(registry.Assemblies).AllTypes));
+    }
+
+    private static TypeBuilder DefineEndpointFeature(ModuleBuilder module, string name, Type baseType, string route)
+    {
+        var type = module.DefineType(name, TypeAttributes.Public, baseType, [typeof(IBaseFeatureEndpoint)]);
+        var mapEndpoints = type.DefineMethod(nameof(IBaseFeatureEndpoint.MapEndpoints),
+            MethodAttributes.Public | MethodAttributes.Static, typeof(void), [typeof(IEndpointRouteBuilder)]);
+        type.DefineMethodOverride(mapEndpoints, typeof(IBaseFeatureEndpoint).GetMethod(nameof(IBaseFeatureEndpoint.MapEndpoints))!);
+        var body = mapEndpoints.GetILGenerator();
+        body.Emit(OpCodes.Ldarg_0);
+        body.Emit(OpCodes.Ldstr, route);
+        body.Emit(OpCodes.Call, ((Action<IEndpointRouteBuilder, string>)TestEndpoints.Map).Method);
+        body.Emit(OpCodes.Ret);
+        return type;
+    }
+
+    public static class TestEndpoints
+    {
+        public static void Map(IEndpointRouteBuilder builder, string route) => builder.MapGet(route, () => "OK");
     }
 
     private static FeatureDescriptor Descriptor(

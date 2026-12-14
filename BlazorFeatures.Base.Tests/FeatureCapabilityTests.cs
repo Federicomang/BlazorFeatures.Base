@@ -81,7 +81,7 @@ public class FeatureCapabilityTests
     public void Feature_endpoints_can_only_be_mapped_once_per_application_builder()
     {
         var services = new ServiceCollection();
-        services.AddFeatures();
+        services.AddFeatures(builder => builder.ScanLoadedAssemblies = false);
         using var provider = services.BuildServiceProvider();
         var applicationBuilder = new ApplicationBuilder(provider);
 

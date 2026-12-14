@@ -1,4 +1,5 @@
-﻿using BlazorFeatures.Base.Extensions;
+﻿using BlazorFeatures.Abstractions.Enums;
+using BlazorFeatures.Base.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
@@ -24,8 +25,7 @@ namespace BlazorFeatures.Base.Server.Extensions
             var featureContainerService = applicationBuilder.ApplicationServices.GetRequiredService<FeatureSystemContainerService>();
 
             var endpointRegisterTypes = featureContainerService.ServerTypes
-                .Where(type => !type.IsAbstract
-                    && !type.IsInterface
+                .Where(type => !type.ContainsGenericParameters
                     && typeof(IBaseFeatureEndpoint).IsAssignableFrom(type));
 
             foreach (var endpointType in endpointRegisterTypes)

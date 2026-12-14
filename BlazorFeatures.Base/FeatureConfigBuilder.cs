@@ -1,4 +1,5 @@
-﻿using BlazorFeatures.Abstractions.Enums;
+﻿using BlazorFeatures.Abstractions;
+using BlazorFeatures.Abstractions.Enums;
 using BlazorFeatures.Abstractions.Options;
 using System.Reflection;
 
@@ -13,6 +14,7 @@ namespace BlazorFeatures.Base
         internal List<Assembly> Assemblies { get; set; } = [];
 
         internal List<Assembly> ExplicitAssemblies { get; } = [];
+        internal HashSet<Type> ExplicitFeatures { get; } = [];
 
         public bool ScanLoadedAssemblies { get; set; } = true;
 
@@ -20,7 +22,29 @@ namespace BlazorFeatures.Base
 
         public Action<IFeatureOptions>? OptionsConfigurator { get; set; }
 
-        public Func<Type, bool>? TypeIgnoreFunc { get; set; }
+        /// <summary>
+        /// Returns <see langword="true"/> for types that should be skipped during automatic registration,
+        /// as if marked with <see cref="Attributes.FeatureManualRegistrationAttribute"/>.
+        /// Use <see cref="AddFeature(Type)"/> to register an individual feature explicitly.
+        /// </summary>
+        public Func<Type, bool>? RegistrationIgnoreFunc { get; set; }
+
+        /// <inheritdoc cref="AddFeature(Type)"/>
+        public void AddFeature<TFeature>() where TFeature : class, IBaseFeature => AddFeature(typeof(TFeature));
+
+        /// <summary>
+        /// Registers a single feature explicitly, even when it is marked for manual registration
+        /// or skipped by <see cref="RegistrationIgnoreFunc"/>. This does not enable assembly scanning.
+        /// Features in assemblies without a render target are available on both client and server.
+        /// </summary>
+        public void AddFeature(Type featureType)
+        {
+            ArgumentNullException.ThrowIfNull(featureType);
+            if (!featureType.IsClass || featureType.IsAbstract)
+                throw new ArgumentException($"Feature type {featureType} must be a concrete class.", nameof(featureType));
+
+            ExplicitFeatures.Add(featureType);
+        }
 
         public bool RemoveAssembly(Assembly assembly)
         {

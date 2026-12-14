@@ -6,7 +6,6 @@ using BlazorFeatures.Base.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace BlazorFeatures.Base.Extensions
@@ -30,22 +29,6 @@ namespace BlazorFeatures.Base.Extensions
             return services;
         }
 
-        private static bool AssemblyFilter(Type type, Func<Type, bool>? selector)
-        {
-            if(!type.IsAbstract && !type.IsInterface)
-            {
-                if(selector?.Invoke(type) is not true)
-                {
-                    var manualRegistration = type.GetCustomAttribute<FeatureManualRegistrationAttribute>();
-                    if(manualRegistration is null)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
         internal static IServiceCollection AddFeatures(this IServiceCollection services, IFeatureSystemHandler systemHandler, Action<FeatureConfigBuilder>? configure = null)
         {
             var baseFeatureType = typeof(IBaseFeature<,>);
@@ -54,12 +37,10 @@ namespace BlazorFeatures.Base.Extensions
                 ? RenderType.Client
                 : RenderType.Server;
             var typesWithHandler = new TypesWithHandler();
-            var featureRootComponents = new List<Type>();
             var featureOptions = new Dictionary<Type, IFeatureOptions>();
             var policies = new List<(string Name, MethodInfo Builder)>();
             var featureRegistrations = new List<(IReadOnlyList<Type> Interfaces, Type Implementation, ServiceLifetime Lifetime)>();
             var featureDescriptors = new List<FeatureDescriptor>();
-            var assemblyDescriptors = new List<FeatureAssemblyDescriptor>();
             var capabilityRegistry = GetOrAddCapabilityRegistry(services);
             Type? featureLifetimeType = null;
 
@@ -69,33 +50,13 @@ namespace BlazorFeatures.Base.Extensions
             };
             configure?.Invoke(builder);
 
-            var assembliesToScan = builder.GetAssemblies();
-
-            foreach (var assembly in assembliesToScan)
+            var assemblyDescriptors = FeatureAssemblyDiscovery.Discover(builder).ToArray();
+            foreach (var assembly in assemblyDescriptors)
             {
-                var featureAssembly = assembly.GetCustomAttribute<FeatureAssemblyAttribute>();
-                if (featureAssembly == null)
-                {
-                    if (builder.ExplicitAssemblies.Contains(assembly))
-                    {
-                        throw new InvalidOperationException(
-                            $"Assembly {assembly.FullName} was explicitly added to BlazorFeatures but is not marked " +
-                            $"with {nameof(FeatureAssemblyAttribute)}.");
-                    }
-
-                    continue;
-                }
-
-                var renderType = featureAssembly.RenderType;
+                var renderType = assembly.RenderType;
                 var isActive = renderType == RenderType.Both || renderType == currentRenderType;
-                var assemblyTypes = GetAssemblyTypes(assembly);
-                assemblyDescriptors.Add(new FeatureAssemblyDescriptor(
-                    assembly,
-                    renderType,
-                    builder.ExplicitAssemblies.Contains(assembly),
-                    assemblyTypes));
 
-                foreach (var type in assemblyTypes.Where(type => AssemblyFilter(type, builder.TypeIgnoreFunc)))
+                foreach (var type in assembly.RegistrationTypes)
                 {
                     var interfaces = type.GetInterfaces();
                     var featureContracts = interfaces
@@ -103,6 +64,9 @@ namespace BlazorFeatures.Base.Extensions
                             && candidate.GetGenericTypeDefinition() == baseFeatureType)
                         .OrderBy(candidate => candidate.ToString(), StringComparer.Ordinal)
                         .ToArray();
+
+                    if (featureContracts.Length == 0 && builder.ExplicitFeatures.Contains(type))
+                        throw new InvalidOperationException($"Explicitly registered feature {type} must implement IBaseFeature<TRequest, TResponse>.");
 
                     RegisterPolicies(type, interfaces, policies);
 
@@ -298,29 +262,6 @@ namespace BlazorFeatures.Base.Extensions
             services.AddSingleton(registry);
             services.AddSingleton<IFeatureCapabilityRegistry>(registry);
             return registry;
-        }
-
-        private static Type[] GetAssemblyTypes(Assembly assembly)
-        {
-            try
-            {
-                return assembly.GetTypes()
-                    .OrderBy(type => type.FullName, StringComparer.Ordinal)
-                    .ToArray();
-            }
-            catch (ReflectionTypeLoadException exception)
-            {
-                var loaderErrors = exception.LoaderExceptions
-                    .Where(loaderException => loaderException != null)
-                    .Select(loaderException => loaderException!.Message)
-                    .Distinct()
-                    .OrderBy(message => message, StringComparer.Ordinal);
-
-                throw new InvalidOperationException(
-                    $"Unable to scan feature assembly {assembly.FullName}:{Environment.NewLine}" +
-                    string.Join(Environment.NewLine, loaderErrors),
-                    exception);
-            }
         }
 
         private static void ValidateFeatureType(Type featureType)
