@@ -191,8 +191,12 @@ namespace BlazorFeatures.Base.Extensions
                 var serviceLifetime = featureLifetimeType.GetCustomAttribute<FeatureServiceLifetimeAttribute>()?.Lifetime
                     ?? ServiceLifetime.Scoped;
                 services.Add(ServiceDescriptor.Describe(
-                    typeof(IFeatureInvocationLifetime),
                     featureLifetimeType,
+                    featureLifetimeType,
+                    serviceLifetime));
+                services.Add(ServiceDescriptor.Describe(
+                    typeof(IFeatureInvocationLifetime),
+                    serviceProvider => serviceProvider.GetRequiredService(featureLifetimeType),
                     serviceLifetime));
             }
 
